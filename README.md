@@ -60,7 +60,7 @@ cargo run -p imedit-qml -- foto.jpg
 - Mediciones: [`Docs/report/`](Docs/report/).
 
 Ramas: `main` lleva las versiones publicadas (las etiquetas `vX.Y.Z`) y `dev` el desarrollo. Los cambios
-llegan a `main` solo al publicar una versión.
+llegan a `main` solo al publicar una versión; el flujo está en [`Docs/guia/ramas.md`](Docs/guia/ramas.md).
 
 ## Licencia
 

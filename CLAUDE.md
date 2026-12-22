@@ -26,6 +26,7 @@ cerrar cada una).
 
 - `main`: solo versiones publicadas, cada una con su etiqueta `vX.Y.Z` (la que fija `/etc/nixos`).
 - `dev`: desarrollo y pulido. Se fusiona en `main` al publicar una versión; no se hacen commits directos en `main`.
+- Flujo completo (publicar con `--ff-only`, correcciones urgentes, reglas): `Docs/guia/ramas.md`.
 
 ## Reglas (de la especificación)
 
