@@ -50,14 +50,31 @@ Window {
     }
     function cycleInk(d) { inkIndex = (inkIndex + d + Theme.ink.length) % Theme.ink.length }
     function cycleSize(d) { sizePreset = Math.max(0, Math.min(2, sizePreset + d)) }
-    function quit(byEscape) { if (canvas.requestQuit(byEscape)) Qt.quit() }
+    // Vías de salida (format::QUIT_BY_*): cada una confirma repitiendo su gesto.
+    readonly property int quitByKey: 0
+    readonly property int quitByEscape: 1
+    readonly property int quitByClose: 2
+    // Salida ya aprobada: `onClosing` no vuelve a preguntar.
+    property bool quitting: false
+    function quit(via) {
+        if (!canvas.requestQuit(via)) return
+        quitting = true
+        Qt.quit()
+    }
+    // Cerrar desde el compositor (✕, atajo del gestor de ventanas) pasa por la misma
+    // confirmación: con ediciones sin exportar, hay que cerrar otra vez antes de 3 s.
+    onClosing: close => {
+        if (quitting) return
+        if (canvas.requestQuit(quitByClose)) quitting = true
+        else close.accepted = false
+    }
     function toggleFullScreen() { win.visibility = win.isFullScreen ? Window.Windowed : Window.FullScreen }
     function openExport() { if (win.ready) exportPanel.show() }
 
     /// Cadena de `Esc` por capas (Docs/guia/ui-spec.md §6): una capa por pulsación.
     function escapeLayer() {
         // Salir pedido con Esc: la 2.ª Esc confirma (DESIGN §8); el resto de confirmaciones se cancelan.
-        if (canvas.quitPending()) { quit(true); return }
+        if (canvas.quitPending()) { quit(quitByEscape); return }
         if (canvas.cancelConfirm()) return
         if (workspace.cancelGesture()) return
         if (tool === 1 && workspace.crop.discard()) return
@@ -65,7 +82,7 @@ Window {
         if (tool !== 0) { setTool(0); return }
         if (canvas.zoomed) { canvas.zoomFit(); return }
         if (win.isFullScreen) { toggleFullScreen(); return }
-        quit(true)
+        quit(quitByEscape)
     }
 
     /// Teclado global. `true` si consumió la tecla.
@@ -76,7 +93,7 @@ Window {
         const shift = (e.modifiers & Qt.ShiftModifier) !== 0
         if (k === Qt.Key_Escape) { escapeLayer(); return true }
         if (k === Qt.Key_F11) { toggleFullScreen(); return true }
-        if (k === Qt.Key_Q && !ctrl) { quit(false); return true }
+        if (k === Qt.Key_Q && !ctrl) { quit(quitByKey); return true }
         if (!win.ready) return false
         // Durante una confirmación solo cuenta la tecla que confirma: cualquier otra la cancela.
         if (canvas.confirmKind !== 0) {
@@ -169,7 +186,7 @@ Window {
             Header {
                 Layout.fillWidth: true
                 canvas: win.canvas
-                onCloseRequested: win.quit(false)
+                onCloseRequested: win.quit(win.quitByClose)
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: Theme.lineW; color: Theme.outline }
 
@@ -241,6 +258,7 @@ Window {
                     c.addShape(name === "rect" ? 1 : 2, n[0], n[1], n[2], n[3], workspace.strokeWidth, workspace.ink,
                                win.fillOn ? workspace.ink : "transparent")
                 else if (name === "text") c.addText(n[0], n[1], workspace.textSize, workspace.ink, a[2])
+                else if (name === "close") win.close()   // como el ✕ del compositor
             }
         }
     }

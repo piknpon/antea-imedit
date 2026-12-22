@@ -52,7 +52,7 @@ Los tiempos de la confirmación (3 s) y de los avisos (4,5 s) viven en Rust.
 6. Metadatos (`fontSmall+1`, `fgMuted`): `1920×1080 · JPEG`; con recorte, `1200×800 · recorte · JPEG`;
    mientras carga, `…`.
 7. Separador + píldora de zoom de antea-view.
-8. `x` 16 `fgMuted`: la única acción (= `q`).
+8. `x` 16 `fgMuted`: la única acción (= cerrar la ventana; confirma como el compositor).
 
 Título de la ventana: `foto.jpg — Antea Imedit` o `foto.jpg (editado) — Antea Imedit`.
 
@@ -70,7 +70,9 @@ compone **Rust** y solo lista las teclas que hacen algo en ese momento.
 | TEXTO | `i escribir en el centro · , . color · [ ] tamaño · u deshacer · v c p r e herramienta · ctrl+s exportar · esc ver` |
 | Texto en edición | `enter confirmar · ctrl+u borrar · esc cancelar` |
 | Confirmar borrado | `¿Borrar los 5 dibujos? X otra vez para confirmar · esc cancelar` |
-| Confirmar salida | `Hay ediciones sin exportar · q otra vez para salir · ctrl+s exportar · esc cancelar` |
+| Confirmar salida (q) | `Hay ediciones sin exportar · q otra vez para salir · ctrl+s exportar · esc cancelar` |
+| Confirmar salida (esc) | `Hay ediciones sin exportar · esc otra vez para salir · ctrl+s exportar` |
+| Confirmar salida (cerrar) | `Hay ediciones sin exportar · cierra otra vez para salir · ctrl+s exportar · esc cancelar` |
 | Confirmar recarga | `¿Recargar y perder la edición? R otra vez para confirmar · esc cancelar` |
 | Archivo cambiado | `El archivo cambió en disco · R recargar (pierde la edición) · esc ignorar` |
 | Exportado | `Exportado: foto-edit.png · 1200×800 · 845 KB` (`success`) |

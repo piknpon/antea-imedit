@@ -182,13 +182,14 @@ pub mod qobject {
         /// `X`: borrar todos los dibujos (pide confirmar). `true` si borró.
         #[qinvokable]
         fn request_clear(self: Pin<&mut Self>) -> bool;
-        /// `q` (o `Esc` al final de la cadena): `true` si ya se puede salir.
+        /// Pedir salir por `via` (`format::QUIT_BY_*`: `q`, `Esc` al final de la cadena o cerrar
+        /// la ventana): `true` si ya se puede salir. Con ediciones sin exportar pide repetir el gesto.
         #[qinvokable]
-        fn request_quit(self: Pin<&mut Self>, by_escape: bool) -> bool;
+        fn request_quit(self: Pin<&mut Self>, via: i32) -> bool;
         /// `Esc`: cancela la confirmación pendiente. `true` si había una.
         #[qinvokable]
         fn cancel_confirm(self: Pin<&mut Self>) -> bool;
-        /// Hay una confirmación de salida pendiente (la 2.ª `Esc` sale).
+        /// Hay una salida pedida con `Esc` pendiente (la 2.ª `Esc` sale; las otras vías se cancelan con `Esc`).
         #[qinvokable]
         fn quit_pending(self: &Self) -> bool;
 
@@ -324,7 +325,8 @@ const FALLBACK_PREVIEW: Size = Size::new(1920, 1080);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Confirm {
     Clear,
-    Quit,
+    /// Salir, con la vía por la que se pidió (`format::QUIT_BY_*`): solo esa vía confirma.
+    Quit(i32),
     Reload,
 }
 
@@ -729,7 +731,7 @@ impl qobject::EditorCanvas {
         // Tecla que confirma (QML cancela la confirmación con cualquier otra).
         self.as_mut().set_confirm_kind(match kind {
             Confirm::Clear => 1,
-            Confirm::Quit => 2,
+            Confirm::Quit(_) => 2,
             Confirm::Reload => 3,
         });
         self.as_mut().set_confirm_text(QString::from(text.as_str()));
@@ -750,7 +752,7 @@ impl qobject::EditorCanvas {
     }
 
     pub fn quit_pending(&self) -> bool {
-        self.confirm == Some(Confirm::Quit)
+        self.confirm == Some(Confirm::Quit(format::QUIT_BY_ESCAPE))
     }
 
     pub fn cancel_confirm(mut self: Pin<&mut Self>) -> bool {
@@ -778,16 +780,12 @@ impl qobject::EditorCanvas {
         true
     }
 
-    pub fn request_quit(mut self: Pin<&mut Self>, by_escape: bool) -> bool {
-        if !self.dirty || self.confirm == Some(Confirm::Quit) {
+    pub fn request_quit(mut self: Pin<&mut Self>, via: i32) -> bool {
+        if !self.dirty || self.confirm == Some(Confirm::Quit(via)) {
             return true;
         }
-        let text = if by_escape {
-            "Hay ediciones sin exportar · esc otra vez para salir · ctrl+s exportar"
-        } else {
-            "Hay ediciones sin exportar · q otra vez para salir · ctrl+s exportar · esc cancelar"
-        };
-        self.as_mut().ask(Confirm::Quit, text.into());
+        self.as_mut()
+            .ask(Confirm::Quit(via), format::quit_prompt(via).into());
         false
     }
 

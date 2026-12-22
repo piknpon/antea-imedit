@@ -109,6 +109,24 @@ pub fn bytes(n: u64) -> String {
     format!("{v:.1} {unit}").replace('.', ",")
 }
 
+/// Por dónde se pide salir (cada vía confirma repitiendo el mismo gesto).
+#[allow(dead_code)] // QML pasa 0 por la tecla `q` (la rama por defecto de `quit_prompt`)
+pub const QUIT_BY_KEY: i32 = 0;
+pub const QUIT_BY_ESCAPE: i32 = 1;
+/// Cerrar la ventana: el botón de la cabecera o el compositor (✕, atajo del gestor de ventanas).
+pub const QUIT_BY_CLOSE: i32 = 2;
+
+/// Aviso al pedir salir con ediciones sin exportar.
+pub fn quit_prompt(via: i32) -> &'static str {
+    match via {
+        QUIT_BY_ESCAPE => "Hay ediciones sin exportar · esc otra vez para salir · ctrl+s exportar",
+        QUIT_BY_CLOSE => {
+            "Hay ediciones sin exportar · cierra otra vez para salir · ctrl+s exportar · esc cancelar"
+        }
+        _ => "Hay ediciones sin exportar · q otra vez para salir · ctrl+s exportar · esc cancelar",
+    }
+}
+
 /// Herramientas (mismo orden que la barra lateral).
 #[allow(dead_code)] // documenta el valor 0 (la rama por defecto de `help_label`)
 pub const TOOL_VIEW: i32 = 0;
@@ -271,6 +289,14 @@ pub fn text_preset(short_side: u32, preset: i32) -> f64 {
 mod tests {
     use super::*;
     use imedit_core::{Color, PointF, RectF};
+
+    #[test]
+    fn quit_prompt_names_the_gesture_that_confirms() {
+        assert!(quit_prompt(QUIT_BY_KEY).contains("q otra vez"));
+        assert!(quit_prompt(QUIT_BY_ESCAPE).contains("esc otra vez"));
+        assert!(quit_prompt(QUIT_BY_CLOSE).contains("cierra otra vez"));
+        assert!(quit_prompt(QUIT_BY_CLOSE).contains("esc cancelar"));
+    }
 
     #[test]
     fn labels() {

@@ -5,6 +5,7 @@ import QtQuick
 //   --keys c,a,Return            teclas (mayúscula = shift; `ctrl+s` = con control)
 //   --keys @stroke:x,y,x,y,…     acciones de prueba en px de la vista del lienzo:
 //          @rect:x0,y0,x1,y1  @ellipse:x0,y0,x1,y1  @text:x,y,palabra
+//          @close (cerrar la ventana como el compositor)
 //   --shot ruta.png              captura la ventana y sale
 // Espera a que la imagen esté abierta (`ready`): la apertura es asíncrona.
 Item {
@@ -47,6 +48,6 @@ Item {
     Timer {
         interval: 1500
         running: root.shotArg >= 0 && root.ready && root.keysSent
-        onTriggered: root.target.grabToImage(r => { r.saveToFile(root.args[root.shotArg + 1]); Qt.quit() })
+        onTriggered: root.target.grabToImage(r => { r.saveToFile(root.args[root.shotArg + 1]); Qt.exit(0) })
     }
 }

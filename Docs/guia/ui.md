@@ -27,7 +27,7 @@ después. Los tokens van separados por espacios:
 - **Teclas:** sueltas o separadas por comas (`c`, `a`, `Return`, `Escape`, `comma`, `period`,
   `bracketleft`). Una mayúscula lleva shift; `ctrl+s` lleva control.
 - **Acciones de prueba** (px de la vista del lienzo): `@stroke:x,y,x,y,…`, `@rect:x0,y0,x1,y1`,
-  `@ellipse:…`, `@text:x,y,palabra`.
+  `@ellipse:…`, `@text:x,y,palabra`, `@close` (cierra la ventana como el compositor).
 
 Ejemplos: `"c a"` (recorte 1:1 pendiente), `"@ellipse:300,150,560,400 c a Return v"` (recorte aplicado),
 `"@rect:300,200,600,400 ctrl+s Return"` (exportar). Sin pantalla, Qt usa el grafo de escena por
@@ -72,6 +72,14 @@ la imagen visible. La vista previa se usa en AJUSTAR sin recorte; si no, la imag
 - Los avisos (4,5 s) y las confirmaciones (3 s) caducan en el temporizador único del puente
   (`src/engine.rs`), sin un hilo por aviso.
 - Al cerrar: `Engine::shutdown_blocking`.
+
+### Salir con ediciones sin exportar
+
+Hay tres vías (`format::QUIT_BY_*`): `q`, `Esc` al final de la cadena y cerrar la ventana (el ✕ de la
+cabecera o el compositor, por `onClosing`). Con ediciones sin exportar, cada vía pide repetir **su** gesto
+antes de 3 s. Otra vía vuelve a preguntar, y `Esc` cancela salvo que la salida se pidiera con `Esc`. Una
+salida aprobada marca `quitting` para que `onClosing` no pregunte otra vez. El arnés sale con `Qt.exit(0)`,
+sin pasar por esta guarda.
 
 ## Pendiente o diferido (ver `Docs/report/2026-12-22-amazona-ui.md`)
 
