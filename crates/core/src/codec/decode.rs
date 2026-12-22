@@ -166,7 +166,7 @@ fn detect<R: BufRead>(path: &Path, reader: &mut R) -> Result<Format> {
     }
     Format::sniff(head)
         .or_else(|| Format::from_path(path).filter(|f| *f == Format::Tga))
-        .ok_or_else(|| CoreError::Unsupported(path.display().to_string()))
+        .ok_or_else(|| CoreError::Unsupported(format!("formato de {}", path.display())))
 }
 
 fn image_reader<R: BufRead + Seek>(reader: R, format: Format, limits: &DecodeLimits) -> ImageReader<R> {

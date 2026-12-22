@@ -207,6 +207,29 @@ mod tests {
     }
 
     #[test]
+    fn text_outside_the_crop_needs_no_font() {
+        let text = |y: f32| DrawCommand::Text {
+            origin: PointF::new(2.0, y),
+            size_px: 6.0,
+            color: Color::BLACK,
+            text: "fuera".into(),
+        };
+        let crop = CropRect {
+            x: 0,
+            y: 20,
+            w: 40,
+            h: 10,
+        };
+        // Muy por encima del recorte: se descarta sin pedir fuente.
+        assert!(run(&input(Some(crop), vec![text(0.0)]), &RenderOpts::default()).is_ok());
+        // Dentro del recorte sin fuente: error claro.
+        assert!(matches!(
+            run(&input(Some(crop), vec![text(21.0)]), &RenderOpts::default()),
+            Err(CoreError::Unsupported(_))
+        ));
+    }
+
+    #[test]
     fn invalid_crop_and_cancellation() {
         let bad = CropRect {
             x: 35,

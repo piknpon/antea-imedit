@@ -132,6 +132,16 @@ impl DrawCommand {
         self.bounds().intersects(area)
     }
 
+    /// Caja que seguro contiene lo pintado aunque no se conozca la fuente: para
+    /// `Text`, la aproximada ampliada un em por cada lado (glifos anchos,
+    /// cursivas, acentos); para el resto, [`DrawCommand::bounds`].
+    pub fn conservative_bounds(&self) -> RectF {
+        match self {
+            Self::Text { size_px, .. } => self.bounds().inflate(*size_px),
+            _ => self.bounds(),
+        }
+    }
+
     /// Desplaza el comando en su sitio (p. ej. para pasar a coordenadas del recorte).
     pub fn translate(&mut self, dx: f32, dy: f32) {
         let shift = |p: &mut PointF| {

@@ -57,13 +57,18 @@ pub fn draw(
     if canvas.size.is_empty() || cmds.is_empty() {
         return Ok(());
     }
-    if font.is_none() && cmds.iter().any(|c| matches!(c, DrawCommand::Text { .. })) {
-        return Err(CoreError::Unsupported(
-            "sin fuente para rasterizar el texto".into(),
-        ));
-    }
     // Cajas en coordenadas del lienzo; las que no lo tocan se descartan ya.
     let full = RectF::new(0.0, 0.0, canvas.size.width as f32, canvas.size.height as f32);
+    // Solo hace falta fuente si algún texto puede verse en el lienzo.
+    let needs_font = cmds.iter().any(|c| {
+        matches!(c, DrawCommand::Text { .. })
+            && c.conservative_bounds()
+                .translated(-origin.x, -origin.y)
+                .intersects(&full)
+    });
+    if font.is_none() && needs_font {
+        return Err(CoreError::Unsupported("sin fuente para el texto".into()));
+    }
     let jobs: Vec<(&DrawCommand, RectF)> = cmds
         .iter()
         .filter_map(|cmd| {

@@ -23,7 +23,7 @@ pub enum CoreError {
         msg: String,
     },
 
-    #[error("formato no soportado: {0}")]
+    #[error("no soportado: {0}")]
     Unsupported(String),
 
     #[error("no se pudo decodificar {path}: {msg}")]

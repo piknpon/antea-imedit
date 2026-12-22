@@ -165,6 +165,11 @@ impl Engine {
         self.current.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// Solo la cabecera (formato, dimensiones, orientación) y la huella: no decodifica.
+    pub async fn info(&self, path: &Path) -> Result<(ImageInfo, Fingerprint)> {
+        self.store.info(path).await
+    }
+
     /// Abre `path`: cabecera → vista previa (si `preview` trae la caja) → completa.
     /// `on_stage` recibe cada etapa en cuanto está lista. Cancela la apertura anterior.
     pub async fn open(

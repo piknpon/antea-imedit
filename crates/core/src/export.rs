@@ -59,7 +59,7 @@ pub async fn export(deps: ExportDeps<'_>, req: ExportRequest, token: CancelToken
     let font = if has_visible_text(&req.input) {
         let src = deps
             .fonts
-            .ok_or_else(|| CoreError::Unsupported("sin fuente para rasterizar el texto".into()))?;
+            .ok_or_else(|| CoreError::Unsupported("sin fuente para el texto".into()))?;
         Some(src.load().await?)
     } else {
         None
@@ -105,7 +105,7 @@ fn has_visible_text(input: &RenderInput) -> bool {
     input
         .commands
         .iter()
-        .any(|c| matches!(c, DrawCommand::Text { .. }) && c.intersects(&area))
+        .any(|c| matches!(c, DrawCommand::Text { .. }) && c.conservative_bounds().intersects(&area))
 }
 
 /// ¿Apuntan `a` y `b` al mismo archivo? `b` puede no existir todavía.
