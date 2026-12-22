@@ -1,0 +1,57 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/cli", "crates/ui-qml"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+imedit-core = { path = "crates/core" }
+
+# Núcleo: SOLO los crates permitidos por Docs/base/Antea-Imedit.md §2
+# (+ ab_glyph, aprobado para el texto del MVP).
+tokio = { version = "1.54.2", default-features = false }
+rayon = "1.12.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "ico", "tiff", "tga", "pnm", "qoi"] }
+fast_image_resize = "6.2.0"
+thiserror = "2.0.21"
+ab_glyph = "0.2.33"
+
+# Solo adaptadores (CLI).
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Tests.
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+needless_pass_by_value = "warn"
+redundant_clone = "warn"
+large_enum_variant = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+debug = false
+
+# Perfil para medir (símbolos para perf/heaptrack, misma optimización).
+[profile.profiling]
+inherits = "release"
+strip = false
+debug = "line-tables-only"
+
+# Los decodificadores en debug son ~20x más lentos: optimizamos dependencias
+# también en desarrollo para que los tests sean representativos y rápidos.
+[profile.dev.package."*"]
+opt-level = 2

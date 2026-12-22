@@ -1,0 +1,17 @@
+[package]
+name = "imedit-cli"
+description = "CLI de antea-imedit: adaptador delgado sobre imedit-core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "imedit"
+path = "src/main.rs"
+
+[dependencies]
+imedit-core.workspace = true
+
+[lints]
+workspace = true

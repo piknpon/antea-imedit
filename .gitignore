@@ -1,0 +1,6 @@
+/target
+/result
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+# Generado por cxx-qt-build (ruta absoluta local)
+crates/ui-qml/.qmlls.ini

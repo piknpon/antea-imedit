@@ -1,0 +1,18 @@
+[package]
+name = "imedit-qml"
+description = "Interfaz QML de antea-imedit: puente cxx-qt delgado sobre imedit-core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "antea-imedit"
+path = "src/main.rs"
+
+# cxx-qt llega en T24 (y con él se relaja `unsafe_code` solo en este crate).
+[dependencies]
+imedit-core.workspace = true
+
+[lints]
+workspace = true

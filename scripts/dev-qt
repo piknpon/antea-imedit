@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Entorno Qt6 para compilar y ejecutar la UI (crates/ui-qml) en NixOS.
+# Uso: scripts/dev-qt cargo run -p imedit-qml -- foto.jpg
+#
+# En NixOS cada módulo de Qt vive en su propio prefijo; `qt6.env` los fusiona
+# para que `qmake -query` (que usa cxx-qt-build) vea QtQml/QtQuick.
+# qtdeclarative trae también QtQuick.Shapes (overlay de dibujo).
+set -eu
+QT_ENV=$(nix build --no-link --print-out-paths --impure --expr '
+  let p = (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem};
+  in p.qt6.env "antea-imedit-qt-6" [ p.qt6.qtdeclarative p.qt6.qtwayland p.qt6.qtsvg ]')
+GL=$(nix build --no-link --print-out-paths nixpkgs#libGL)
+# Cabeceras de OpenGL: las de Qt Quick Scene Graph (QSGTexture) incluyen GL/gl.h.
+GL_DEV=$(nix build --no-link --print-out-paths nixpkgs#libGL.dev)
+export QMAKE="$QT_ENV/bin/qmake"
+# libGLX/libOpenGL (libglvnd) para enlazar QtGui/QtQuick.
+export LIBRARY_PATH="$GL/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export CPLUS_INCLUDE_PATH="$GL_DEV/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+export QT_PLUGIN_PATH="$QT_ENV/lib/qt-6/plugins"
+export QML_IMPORT_PATH="$QT_ENV/lib/qt-6/qml"
+export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+export PATH="$QT_ENV/bin:$PATH"
+# Qt 6 envía los avisos a journald si stderr no es una TTY: los queremos aquí.
+export QT_FORCE_STDERR_LOGGING=1
+exec "$@"

@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Ejecuta un comando dentro de un entorno con la toolchain de Rust (NixOS).
+# Uso: scripts/dev cargo test --workspace
+exec nix shell nixpkgs#cargo nixpkgs#rustc nixpkgs#clippy nixpkgs#rustfmt nixpkgs#gcc -c "$@"

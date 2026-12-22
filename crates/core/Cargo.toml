@@ -1,0 +1,23 @@
+[package]
+name = "imedit-core"
+description = "Núcleo de antea-imedit: dominio, motor y puertos. Rust puro, sin Qt ni CLI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# PROHIBIDO: cxx-qt, Qt o clap (Docs/base/Antea-Imedit.md §2).
+[dependencies]
+thiserror.workspace = true
+fast_image_resize.workspace = true
+ab_glyph.workspace = true
+image.workspace = true
+rayon.workspace = true
+tokio = { workspace = true, features = ["sync", "time", "fs", "rt", "rt-multi-thread", "io-util", "macros"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["sync", "rt", "macros", "time", "test-util", "fs", "io-util"] }
+
+[lints]
+workspace = true
