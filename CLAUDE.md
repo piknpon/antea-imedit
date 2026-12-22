@@ -1,7 +1,7 @@
 # antea-imedit
 
 Editor nativo y ligero de imágenes fijas: carga rápida, recorte, dibujo/anotaciones básicas y exportación
-limpia. Especificación: `Docs/base/Antea-Imedit.md`. Plan y tareas: `Docs/task/README.md` (marcar `[x]` al
+limpia. Especificación: `Docs/base/Antea-Imedit.md`. Plan y tareas (locales, no versionadas): `Docs/task/README.md` (marcar `[x]` al
 cerrar cada una).
 
 ## Crates (Cargo workspace hexagonal: `cli`/`ui-qml` → `core`)
@@ -55,5 +55,5 @@ cerrar cada una).
 - Documentación en `Docs/{core,guia,cli,report}`; informes de tests/mediciones en `Docs/report/`.
 - Métricas: cargar `Docs/base/antea-imedit---metricas.md` **solo** en sesiones de profiling; medir antes y
   después con `imedit bench`.
-- UI: seguir `~/Documents/DESIGN.md`; revisar con el agente `amazona` (`.claude/agents/amazona.md`)
+- UI: seguir `~/Documents/DESIGN.md`; revisar con el agente `amazona` (`.claude/agents/amazona.md`, local)
   antes y después de construir o cambiar una interfaz. Referencia de puente QML: `../antea-view`.
