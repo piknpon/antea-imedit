@@ -63,11 +63,11 @@ compone **Rust** y solo lista las teclas que hacen algo en ese momento.
 | Estado | Texto |
 |---|---|
 | Cargando / error | `esc q salir` |
-| VER | `v c p r e t herramienta · hjkl desplazar · + - 1 f zoom · u deshacer · U rehacer · X borrar dibujos · R recargar · ctrl+s exportar · F11 pantalla completa · q salir` |
-| RECORTE | `hjkl mover · HJKL tamaño · a relación · A orientación · x quitar recorte · enter aplicar · v p r e t herramienta · esc cancelar` |
-| LÁPIZ | `, . color · [ ] grosor · + - 1 f zoom · u deshacer · U rehacer · v c r e t herramienta · ctrl+s exportar · esc ver` |
-| RECT. / ELIPSE | `, . color · [ ] grosor · s relleno · shift cuadrado` (`círculo`) `· u deshacer · U rehacer · v c p e t herramienta · ctrl+s exportar · esc ver` |
-| TEXTO | `i escribir en el centro · , . color · [ ] tamaño · u deshacer · v c p r e herramienta · ctrl+s exportar · esc ver` |
+| VER | `v c p r e t herramienta · hjkl desplazar · + - 1 f zoom · u deshacer · U rehacer · X borrar dibujos · R recargar · ctrl+s exportar · ctrl+c copiar · F11 pantalla completa · q salir` |
+| RECORTE | `hjkl mover · HJKL tamaño · a relación · A orientación · x quitar recorte · enter aplicar · v p r e t herramienta · ctrl+c copiar · esc cancelar` |
+| LÁPIZ | `, . color · [ ] grosor · + - 1 f zoom · u deshacer · U rehacer · v c r e t herramienta · ctrl+s exportar · ctrl+c copiar · esc ver` |
+| RECT. / ELIPSE | `, . color · [ ] grosor · s relleno · shift cuadrado` (`círculo`) `· u deshacer · U rehacer · v c p e t herramienta · ctrl+s exportar · ctrl+c copiar · esc ver` |
+| TEXTO | `i escribir en el centro · , . color · [ ] tamaño · u deshacer · v c p r e herramienta · ctrl+s exportar · ctrl+c copiar · esc ver` |
 | Texto en edición | `enter confirmar · ctrl+u borrar · esc cancelar` |
 | Confirmar borrado | `¿Borrar los 5 dibujos? X otra vez para confirmar · esc cancelar` |
 | Confirmar salida (q) | `Hay ediciones sin exportar · q otra vez para salir · ctrl+s exportar · esc cancelar` |
@@ -76,6 +76,7 @@ compone **Rust** y solo lista las teclas que hacen algo en ese momento.
 | Confirmar recarga | `¿Recargar y perder la edición? R otra vez para confirmar · esc cancelar` |
 | Archivo cambiado | `El archivo cambió en disco · R recargar (pierde la edición) · esc ignorar` |
 | Exportado | `Exportado: foto-edit.png · 1200×800 · 845 KB` (`success`) |
+| Copiado | `Copiado al portapapeles · 1200×800 · 1,1 MiB` (`success`) |
 | Recargado | `Recargado desde el disco` (`success`) |
 
 ## 3. Barra de herramientas
@@ -149,7 +150,8 @@ de 16. Clic fuera = cerrar.
   desplazar (con desbordamiento) · ctrl+rueda/pinza zoom · rueda desplaza · botón central o espacio +
   arrastre desplaza · `u` `ctrl+z` deshacer · `U` `ctrl+shift+z` `ctrl+y` rehacer · `, .` color · `[ ]`
   grosor o tamaño · `X` borrar dibujos (confirma) · `R` recargar (confirma si hay ediciones) · `ctrl+s`
-  exportar · `F11` · `q` salir (confirma si hay ediciones).
+  exportar · `ctrl+c` copiar el resultado al portapapeles (PNG; aplica antes un recorte pendiente) ·
+  `F11` · `q` salir (confirma si hay ediciones).
 - **Recorte:** `hjkl` mover un 1 % · `H L` ancho · `K J` alto · `a` relación · `A` orientación ·
   `x` quitar recorte · `Enter` aplicar.
 - **Formas:** `shift` cuadrado o círculo · `s` relleno.

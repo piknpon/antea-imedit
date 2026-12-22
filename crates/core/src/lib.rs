@@ -46,7 +46,7 @@ pub use draw::{Color, DrawCommand, StrokeStyle};
 pub use edit::{Change, EditDoc, HistoryLimits};
 pub use engine::{Config, Engine, MetricsSnapshot, OpenEvent, OpenStage, Request, Session};
 pub use error::{CoreError, Result};
-pub use export::{ExportDeps, ExportReport, ExportRequest, export};
+pub use export::{Encoded, ExportDeps, ExportReport, ExportRequest, encode_document, export};
 pub use pool::{BoundedPool, BufferPool, PoolLimits, PoolStats, PooledBuf};
 pub use raster::{Canvas, FileFontSource, FontSource, StaticFont};
 pub use sched::{JobCtx, Priority, SchedStats, Scheduler};

@@ -1,7 +1,7 @@
 //! Fachada del núcleo: los casos de uso que consumen la CLI y la UI por igual.
 //!
 //! * API **async** (la CLI pone su propio runtime): [`Engine::open`],
-//!   [`Engine::export`], [`Engine::check_reload`], [`Engine::close`], [`Engine::shutdown`].
+//!   [`Engine::export`], [`Engine::encode`], [`Engine::check_reload`], [`Engine::close`], [`Engine::shutdown`].
 //! * API **por callback** (para Qt, sin runtime propio): [`Engine::request_open`] y
 //!   [`Engine::request_export`] corren en un runtime interno de un hilo
 //!   (`imedit-rt`, perezoso). Soltar el [`Request`] cancela; el callback recibe
@@ -16,10 +16,11 @@ use std::time::Duration;
 use crate::cache::{CacheStats, ImageCache, LruBytes};
 use crate::cancel::{CancelToken, DropGuard};
 use crate::codec::{ByteBudget, DecodeLimits, ExportFormat};
+use crate::compose::RenderInput;
 use crate::domain::{DecodedImage, Fingerprint, ImageInfo, Size};
 use crate::edit::EditDoc;
 use crate::error::{CoreError, Result};
-use crate::export::{ExportDeps, ExportReport, ExportRequest, export};
+use crate::export::{Encoded, ExportDeps, ExportReport, ExportRequest, encode_document, export};
 use crate::pool::{BoundedPool, BufferPool, PoolLimits, PoolStats};
 use crate::raster::{FileFontSource, FontSource};
 use crate::sched::{Priority, SchedStats, Scheduler};
@@ -245,17 +246,39 @@ impl Engine {
         self.export_request(req, CancelToken::new()).await
     }
 
-    async fn export_request(&self, req: ExportRequest, token: CancelToken) -> Result<ExportReport> {
+    /// Compone y codifica el documento en memoria, sin escribir a disco (portapapeles).
+    pub async fn encode(&self, doc: &EditDoc, format: ExportFormat, resize: Option<Size>) -> Result<Encoded> {
+        self.encode_request(doc.snapshot(), format, resize, CancelToken::new())
+            .await
+    }
+
+    async fn encode_request(
+        &self,
+        input: RenderInput,
+        format: ExportFormat,
+        resize: Option<Size>,
+        token: CancelToken,
+    ) -> Result<Encoded> {
         if self.sched.is_shut_down() {
             return Err(CoreError::ShutDown);
         }
-        let deps = ExportDeps {
+        encode_document(self.export_deps(), input, format, resize, token).await
+    }
+
+    fn export_deps(&self) -> ExportDeps<'_> {
+        ExportDeps {
             sched: &self.sched,
             store: self.store.as_ref(),
             pool: &self.pool,
             fonts: self.fonts.as_deref(),
-        };
-        export(deps, req, token).await
+        }
+    }
+
+    async fn export_request(&self, req: ExportRequest, token: CancelToken) -> Result<ExportReport> {
+        if self.sched.is_shut_down() {
+            return Err(CoreError::ShutDown);
+        }
+        export(self.export_deps(), req, token).await
     }
 
     /// `Some(nueva huella)` si el archivo cambió desde que se abrió.
@@ -421,6 +444,30 @@ impl Engine {
         let t = token.clone();
         self.runtime()?.spawn(async move {
             cb(engine.export_request(req, t).await);
+        });
+        Ok(Request {
+            _guard: token.drop_guard(),
+        })
+    }
+
+    /// Como [`Engine::encode`], llamando a `cb` una vez con el resultado (o `Cancelled`
+    /// si se soltó el `Request`). Para copiar al portapapeles sin tocar el hilo de Qt.
+    pub fn request_encode<F>(
+        self: &Arc<Self>,
+        doc: &EditDoc,
+        format: ExportFormat,
+        resize: Option<Size>,
+        cb: F,
+    ) -> Result<Request>
+    where
+        F: FnOnce(Result<Encoded>) + Send + 'static,
+    {
+        let input = doc.snapshot();
+        let token = CancelToken::new();
+        let engine = Arc::clone(self);
+        let t = token.clone();
+        self.runtime()?.spawn(async move {
+            cb(engine.encode_request(input, format, resize, t).await);
         });
         Ok(Request {
             _guard: token.drop_guard(),
@@ -682,6 +729,47 @@ mod tests {
         let rep = rx.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
         assert_eq!(rep.path, dest);
         assert!(dest.exists());
+        assert!(e.shutdown_blocking(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn request_encode_returns_png_bytes_without_touching_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let e = Arc::new(engine());
+        let base =
+            Arc::new(DecodedImage::new(Size::new(8, 6), crate::PixelFormat::Rgb8, vec![9; 144]).unwrap());
+        let mut doc = EditDoc::new(base);
+        doc.set_crop(Some(crate::CropRect {
+            x: 1,
+            y: 1,
+            w: 5,
+            h: 4,
+        }))
+        .unwrap();
+        let (tx, rx) = mpsc::channel();
+        e.request_encode(&doc, ExportFormat::PngFast, None, move |r| {
+            tx.send(r).unwrap();
+        })
+        .unwrap()
+        .detach();
+        let enc = rx.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
+        assert_eq!(enc.size, Size::new(5, 4));
+        assert_eq!(enc.format, ExportFormat::PngFast);
+        let back = image::load_from_memory_with_format(&enc.bytes, image::ImageFormat::Png).unwrap();
+        assert_eq!((back.width(), back.height()), (5, 4));
+        assert_eq!(
+            std::fs::read_dir(dir.path()).unwrap().count(),
+            0,
+            "no escribe nada"
+        );
+
+        // Soltar el Request cancela; el callback llega igualmente, una vez.
+        let (tx, rx) = mpsc::channel();
+        drop(e.request_encode(&doc, ExportFormat::Png, None, move |r| {
+            tx.send(r.map(|_| ())).unwrap();
+        }));
+        let r = rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert!(matches!(r, Ok(()) | Err(CoreError::Cancelled)), "{r:?}");
         assert!(e.shutdown_blocking(Duration::from_secs(5)));
     }
 }

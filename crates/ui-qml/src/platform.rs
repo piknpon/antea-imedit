@@ -1,4 +1,4 @@
-//! Puente mínimo a QtGui para los metadatos de escritorio (app id en Wayland).
+//! Puente mínimo a QtGui: metadatos de escritorio (app id en Wayland) y portapapeles.
 
 #[cxx_qt::bridge]
 pub mod ffi {
@@ -8,6 +8,7 @@ pub mod ffi {
 
         include!("platform.h");
         fn imedit_init_app_metadata(display_name: &QString, desktop_file: &QString, version: &QString);
+        fn imedit_copy_png(png: &[u8]) -> bool;
     }
 }
 
@@ -19,4 +20,9 @@ pub fn init_app_metadata(display_name: &str, desktop_file: &str, version: &str) 
         &QString::from(desktop_file),
         &QString::from(version),
     );
+}
+
+/// Pone un PNG ya codificado en el portapapeles (`image/png`). Solo en el hilo de Qt.
+pub fn copy_png(png: &[u8]) -> bool {
+    ffi::imedit_copy_png(png)
 }

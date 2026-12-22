@@ -103,6 +103,8 @@ Window {
         }
         if (ctrl) {
             if (k === Qt.Key_S) { openExport(); return true }
+            // Copia lo que se ve: un recorte pendiente se aplica antes (como al cambiar de herramienta).
+            if (k === Qt.Key_C) { if (tool === 1) workspace.crop.apply(); canvas.copyResult(); return true }
             if (k === Qt.Key_Z) { shift ? canvas.redo() : canvas.undo(); return true }
             if (k === Qt.Key_Y) { canvas.redo(); return true }
             return false

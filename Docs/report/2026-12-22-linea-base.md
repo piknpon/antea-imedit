@@ -134,7 +134,9 @@ GPU y VRAM: diferidas, según el protocolo.
 1. **Exportar a PNG tarda 1,3 s** con 12 MP de ruido: `CompressionType::Default` con `FilterType::Adaptive`
    en `crates/core/src/codec/encode.rs:75`. Con fotos reales comprimirá algo mejor, pero el orden de magnitud
    no cambia. Opciones: `CompressionType::Fast`, o un filtro fijo (`Sub`/`Paeth`). Hay que medir el tamaño
-   resultante antes de decidir.
+   resultante antes de decidir. **Medido después** con `ExportFormat::PngFast` (`CompressionType::Fast`, que ya usa
+   el portapapeles): foto con ruido de 12 MP, 17,7 MiB en 1,8 s frente a 28,3 MiB en 77 ms; captura de pantalla de
+   1180×720, 0,6 MiB en 76 ms frente a 0,7 MiB en 2 ms. En el bench, `export_png_fast` p50 = 102 ms.
 2. **Retención de glibc tras cerrar (~90 MiB).** Se reduce a menos de 16 MiB con `MALLOC_ARENA_MAX=2` o con
    un umbral de `mmap` fijo, pero cada apertura cuesta entre 11 y 14 ms más. En la UI, con una sola imagen
    abierta, quizá compense: decídelo tú. Se puede fijar desde el lanzador, o con `mallopt` en el

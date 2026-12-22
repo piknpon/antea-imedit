@@ -230,7 +230,12 @@ pub fn help_label(s: HelpState, max_chars: usize) -> String {
         }
         segs.push(("R recargar", if s.file_changed { 7 } else { 2 }));
         segs.push(("ctrl+s exportar", 7));
+        segs.push(("ctrl+c copiar", 6));
         segs.push(("F11 pantalla completa", 1));
+    }
+    if s.tool == TOOL_CROP {
+        // Aplica el recorte pendiente y copia (Main.qml).
+        segs.push(("ctrl+c copiar", 4));
     }
     if s.tool == 0 {
         segs.push(("q salir", KEEP));
@@ -321,7 +326,7 @@ mod tests {
         };
         assert_eq!(
             help_label(base, 0),
-            "+ - 1 zoom · v c p r e t herramienta · R recargar · ctrl+s exportar · F11 pantalla completa · q salir"
+            "+ - 1 zoom · v c p r e t herramienta · R recargar · ctrl+s exportar · ctrl+c copiar · F11 pantalla completa · q salir"
         );
         let busy = HelpState {
             overflow: true,
@@ -349,7 +354,9 @@ mod tests {
             "LIBRE no tiene orientación: {crop}"
         );
         assert!(
-            crop.ends_with("enter aplicar · + - 1 zoom · v p r e t herramienta · esc cancelar · q salir"),
+            crop.ends_with(
+                "enter aplicar · + - 1 zoom · v p r e t herramienta · ctrl+c copiar · esc cancelar · q salir"
+            ),
             "{crop}"
         );
         let pen = help_label(

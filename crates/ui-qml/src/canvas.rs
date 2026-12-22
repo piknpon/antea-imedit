@@ -254,6 +254,10 @@ pub mod qobject {
         /// Cancela la exportación en curso. `true` si había una.
         #[qinvokable]
         fn cancel_export(self: Pin<&mut Self>) -> bool;
+        /// `ctrl+c`: copia el resultado (recorte y anotaciones) al portapapeles como PNG.
+        /// Se compone y codifica en el core, fuera del hilo de Qt; avisa al terminar.
+        #[qinvokable]
+        fn copy_result(self: Pin<&mut Self>);
 
         // --- Zoom (px lógicos relativos al elemento; negativo = centro) ---
         #[qinvokable]
@@ -300,9 +304,9 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QColor, QImage, QList, QRectF, QString};
 use imedit_core::zoom::{PAN_STEP, PAN_WHEEL, ZOOM_WHEEL_BASE};
 use imedit_core::{
-    Change, Color, CoreError, CropRect, DecodedImage, DrawCommand, EditDoc, ExportFormat, ExportReport,
-    Fingerprint, Format, OpenEvent, OpenStage, PointF, RectF, Request, Session, Size, StrokeStyle, Zoom,
-    ZoomAnchor, ZoomCommand, simplify,
+    Change, Color, CoreError, CropRect, DecodedImage, DrawCommand, EditDoc, Encoded, ExportFormat,
+    ExportReport, Fingerprint, Format, OpenEvent, OpenStage, PointF, RectF, Request, Session, Size,
+    StrokeStyle, Zoom, ZoomAnchor, ZoomCommand, simplify,
 };
 
 use crate::engine::{engine, schedule_after};
@@ -395,6 +399,9 @@ pub struct EditorCanvasRust {
     generation: u64,
     export_request: Option<Request>,
     export_generation: u64,
+    /// Copia al portapapeles en curso (soltarla cancela).
+    copy_request: Option<Request>,
+    copy_generation: u64,
     exported_once: bool,
     /// Último destino exportado en esta sesión.
     last_export: Option<PathBuf>,
@@ -485,6 +492,8 @@ impl cxx_qt::Constructor<()> for qobject::EditorCanvas {
             generation: 0,
             export_request: None,
             export_generation: 0,
+            copy_request: None,
+            copy_generation: 0,
             exported_once: false,
             last_export: None,
             dest_probe: None,
@@ -544,6 +553,8 @@ impl qobject::EditorCanvas {
             r.export_generation += 1;
             r.export_request = None;
             r.reload_request = None;
+            r.copy_generation += 1;
+            r.copy_request = None;
             r.generation
         };
         // Cerrar la imagen anterior libera su memoria (caché y pool).
@@ -1408,6 +1419,49 @@ impl qobject::EditorCanvas {
         }
         // Al final: QML cierra el panel o muestra el error según el aviso ya publicado.
         self.as_mut().set_exporting(false);
+    }
+
+    // ------------------------------------------------------------ portapapeles
+
+    pub fn copy_result(mut self: Pin<&mut Self>) {
+        let generation = {
+            let mut r = self.as_mut().rust_mut();
+            r.copy_generation += 1;
+            r.copy_request = None; // una copia nueva cancela la anterior
+            r.copy_generation
+        };
+        let qt = self.qt_thread();
+        // PNG rápido: el archivo es de paso, y comprimir al máximo tarda ~12 veces más.
+        let req = {
+            let Some(doc) = self.doc.as_ref() else { return };
+            engine().request_encode(doc, ExportFormat::PngFast, None, move |r| {
+                let _ = qt.queue(move |c| c.on_copied(generation, r));
+            })
+        };
+        match req {
+            Ok(r) => self.as_mut().rust_mut().copy_request = Some(r),
+            Err(e) => self.notify(&format!("No se pudo copiar: {e}"), 2),
+        }
+    }
+
+    fn on_copied(mut self: Pin<&mut Self>, generation: u64, r: imedit_core::Result<Encoded>) {
+        if generation != self.copy_generation {
+            return;
+        }
+        self.as_mut().rust_mut().copy_request = None;
+        match r {
+            Ok(enc) if crate::platform::copy_png(&enc.bytes) => {
+                let text = format!(
+                    "Copiado al portapapeles · {} · {}",
+                    format::dims_label(enc.size),
+                    format::bytes(enc.bytes.len() as u64)
+                );
+                self.notify(&text, 1);
+            }
+            Ok(_) => self.notify("No se pudo copiar: no hay portapapeles", 2),
+            Err(CoreError::Cancelled | CoreError::ShutDown) => {}
+            Err(e) => self.notify(&format!("No se pudo copiar: {e}"), 2),
+        }
     }
 
     // ------------------------------------------------------------ avisos

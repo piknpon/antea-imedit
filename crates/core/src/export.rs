@@ -55,8 +55,39 @@ pub async fn export(deps: ExportDeps<'_>, req: ExportRequest, token: CancelToken
             req.dest.display()
         )));
     }
+    let Encoded { bytes, size, format } =
+        encode_document(deps, req.input, req.format, req.resize, token.clone()).await?;
+    token.check()?;
+    let len = bytes.len() as u64;
+    deps.store.write_atomic(&req.dest, bytes).await?;
+    Ok(ExportReport {
+        path: req.dest,
+        size,
+        bytes: len,
+        format,
+    })
+}
+
+/// Documento compuesto y codificado en memoria (sin escribir a disco).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Encoded {
+    pub bytes: Vec<u8>,
+    pub size: Size,
+    pub format: ExportFormat,
+}
+
+/// Compone el documento (recorte, anotaciones y tamaño final) y lo codifica en
+/// memoria, en el planificador. Es la mitad de [`export`]; la otra mitad escribe.
+/// Lo usa también el portapapeles de la UI.
+pub async fn encode_document(
+    deps: ExportDeps<'_>,
+    input: RenderInput,
+    format: ExportFormat,
+    resize: Option<Size>,
+    token: CancelToken,
+) -> Result<Encoded> {
     // La fuente solo hace falta si algún texto queda dentro del resultado.
-    let font = if has_visible_text(&req.input) {
+    let font = if has_visible_text(&input) {
         let src = deps
             .fonts
             .ok_or_else(|| CoreError::Unsupported("sin fuente para el texto".into()))?;
@@ -67,7 +98,6 @@ pub async fn export(deps: ExportDeps<'_>, req: ExportRequest, token: CancelToken
     token.check()?;
 
     let pool = Arc::clone(deps.pool);
-    let (input, format, resize) = (req.input, req.format, req.resize);
     let (bytes, size) = deps
         .sched
         .run(Priority::Visible, token.clone(), move |ctx| {
@@ -85,14 +115,7 @@ pub async fn export(deps: ExportDeps<'_>, req: ExportRequest, token: CancelToken
         })
         .await?;
     token.check()?;
-    let len = bytes.len() as u64;
-    deps.store.write_atomic(&req.dest, bytes).await?;
-    Ok(ExportReport {
-        path: req.dest,
-        size,
-        bytes: len,
-        format,
-    })
+    Ok(Encoded { bytes, size, format })
 }
 
 fn has_visible_text(input: &RenderInput) -> bool {

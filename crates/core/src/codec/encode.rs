@@ -19,7 +19,12 @@ pub const DEFAULT_JPEG_QUALITY: u8 = 90;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExportFormat {
     Png,
-    Jpeg { quality: u8 },
+    /// PNG con compresión rápida: varias veces más rápido y algo más grande. Para el
+    /// portapapeles, donde el archivo es de paso; `from_path` nunca lo elige.
+    PngFast,
+    Jpeg {
+        quality: u8,
+    },
     WebpLossless,
 }
 
@@ -54,7 +59,7 @@ impl ExportFormat {
 
     pub const fn extension(self) -> &'static str {
         match self {
-            Self::Png => "png",
+            Self::Png | Self::PngFast => "png",
             Self::Jpeg { .. } => "jpg",
             Self::WebpLossless => "webp",
         }
@@ -73,6 +78,11 @@ pub fn encode(img: &DecodedImage, fmt: ExportFormat, pool: &dyn BufferPool, out:
     match fmt {
         ExportFormat::Png => {
             PngEncoder::new_with_quality(out, CompressionType::Default, FilterType::Adaptive)
+                .write_image(img.pixels(), size.width, size.height, color)
+                .map_err(err)
+        }
+        ExportFormat::PngFast => {
+            PngEncoder::new_with_quality(out, CompressionType::Fast, FilterType::Adaptive)
                 .write_image(img.pixels(), size.width, size.height, color)
                 .map_err(err)
         }
@@ -140,6 +150,7 @@ mod tests {
         let img = rgba(33, 17);
         for fmt in [
             ExportFormat::Png,
+            ExportFormat::PngFast,
             ExportFormat::jpeg(80).unwrap(),
             ExportFormat::WebpLossless,
         ] {
@@ -151,6 +162,7 @@ mod tests {
     fn png_and_webp_are_lossless() {
         let img = rgba(20, 10);
         assert_eq!(roundtrip(&img, ExportFormat::Png).pixels(), img.pixels());
+        assert_eq!(roundtrip(&img, ExportFormat::PngFast).pixels(), img.pixels());
         assert_eq!(roundtrip(&img, ExportFormat::WebpLossless).pixels(), img.pixels());
     }
 

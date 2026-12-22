@@ -5,7 +5,7 @@
 //! * `info`: solo la cabecera (latencia de apertura).
 //! * `full`: decodificación completa.
 //! * `preview`: vista previa para una pantalla de 1920×1080 (sale de la completa).
-//! * `export_png`, `export_jpeg`, `export_webp`: componer (recorte + 3 anotaciones)
+//! * `export_png`, `export_png_fast`, `export_jpeg`, `export_webp`: componer (recorte + 3 anotaciones)
 //!   y codificar en una carpeta temporal que se borra al terminar.
 //!
 //! Reporta mediana, p95, máximo y media por operación; RSS pico (`VmHWM`) y RSS
@@ -192,6 +192,7 @@ pub async fn run(engine: &Engine, args: BenchArgs, json: bool) -> Result<ExitCod
     let mut preview = Series::new("preview");
     let mut exports = [
         (Series::new("export_png"), ExportFormat::Png),
+        (Series::new("export_png_fast"), ExportFormat::PngFast),
         (Series::new("export_jpeg"), ExportFormat::Jpeg { quality: 90 }),
         (Series::new("export_webp"), ExportFormat::WebpLossless),
     ];

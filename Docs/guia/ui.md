@@ -73,6 +73,15 @@ la imagen visible. La vista previa se usa en AJUSTAR sin recorte; si no, la imag
   (`src/engine.rs`), sin un hilo por aviso.
 - Al cerrar: `Engine::shutdown_blocking`.
 
+### Portapapeles (`ctrl+c`)
+
+Copia lo que se ve: el recorte aplicado (un recorte pendiente se aplica antes) y las anotaciones. El core
+compone y codifica un PNG rápido (`ExportFormat::PngFast`, ~12 veces más rápido que el PNG normal y algo
+más grande) con `Engine::request_encode`, fuera del hilo de Qt. El puente pone los **bytes ya codificados**
+como `image/png` (`cpp/platform.cpp`). Con un `QImage`, Qt volvería a codificar el PNG en el hilo
+principal cada vez que otra aplicación pegara. En Wayland, el contenido deja de estar disponible al cerrar
+antea-imedit, salvo que haya un gestor de portapapeles.
+
 ### Salir con ediciones sin exportar
 
 Hay tres vías (`format::QUIT_BY_*`): `q`, `Esc` al final de la cadena y cerrar la ventana (el ✕ de la

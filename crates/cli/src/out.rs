@@ -30,6 +30,7 @@ pub fn size(s: Size) -> String {
 fn format_name(f: ExportFormat) -> String {
     match f {
         ExportFormat::Png => "png".into(),
+        ExportFormat::PngFast => "png (rápido)".into(),
         ExportFormat::Jpeg { quality } => format!("jpeg (calidad {quality})"),
         ExportFormat::WebpLossless => "webp (sin pérdida)".into(),
     }
