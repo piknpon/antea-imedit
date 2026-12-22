@@ -19,6 +19,13 @@ cerrar cada una).
 - UI: `scripts/dev-qt cargo run -p imedit-qml -- <imagen>` (Qt 6 fusionado: qtdeclarative, qtwayland, qtsvg).
 - Release: `scripts/dev cargo build --release -p imedit-cli` → `target/release/imedit`.
 - Medir: perfil `--profile profiling` (símbolos para perf/heaptrack).
+- Paquete Nix: `nix build .#antea-imedit` (UI + CLI) o `.#imedit-cli`; se consume desde `/etc/nixos` como
+  `github:piknpon/antea-imedit/vX.Y.Z`.
+
+## Ramas
+
+- `main`: solo versiones publicadas, cada una con su etiqueta `vX.Y.Z` (la que fija `/etc/nixos`).
+- `dev`: desarrollo y pulido. Se fusiona en `main` al publicar una versión; no se hacen commits directos en `main`.
 
 ## Reglas (de la especificación)
 

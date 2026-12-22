@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Antea imedit
+GenericName=Editor de imágenes
+Comment=Recorta, anota y exporta imágenes fijas
+Exec=antea-imedit %f
+Icon=antea-imedit
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+StartupWMClass=antea-imedit
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/x-icon;image/vnd.microsoft.icon;image/qoi;image/x-tga;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;
