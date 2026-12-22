@@ -65,6 +65,13 @@ pub enum OpenStage {
     Full(Arc<DecodedImage>),
 }
 
+/// Evento de [`Engine::request_open`]: una etapa, o el final con la sesión.
+#[derive(Debug, Clone)]
+pub enum OpenEvent {
+    Stage(OpenStage),
+    Done(Session),
+}
+
 /// Imagen abierta: ruta canónica, huella al abrir y token de su carga.
 #[derive(Debug, Clone)]
 pub struct Session {
@@ -138,6 +145,13 @@ impl Engine {
             .font_path
             .map(|p| Arc::new(FileFontSource::new(p)) as Arc<dyn FontSource>);
         Self::with_parts(sched, pool, cache, store, fonts, budget)
+    }
+
+    /// Sustituye la fuente de los textos anotados (p. ej. la de la interfaz, resuelta por el adaptador).
+    #[must_use]
+    pub fn with_font_source(mut self, fonts: Arc<dyn FontSource>) -> Self {
+        self.fonts = Some(fonts);
+        self
     }
 
     /// Construcción con puertos inyectados (tests, adaptadores alternativos).
@@ -311,7 +325,7 @@ impl Engine {
     }
 
     /// Como [`Engine::open`], llamando a `cb` con cada etapa y, al final, con
-    /// `Ok(None)` (terminado) o con el error (`Cancelled` si se soltó el `Request`).
+    /// `OpenEvent::Done(sesión)` (terminado) o con el error (`Cancelled` si se soltó el `Request`).
     pub fn request_open<F>(
         self: &Arc<Self>,
         path: PathBuf,
@@ -319,18 +333,60 @@ impl Engine {
         mut cb: F,
     ) -> Result<Request>
     where
-        F: FnMut(Result<Option<OpenStage>>) + Send + 'static,
+        F: FnMut(Result<OpenEvent>) + Send + 'static,
     {
         let token = CancelToken::new();
         let engine = Arc::clone(self);
         let t = token.clone();
         self.runtime()?.spawn(async move {
-            let open = engine.open(&path, preview, |stage| cb(Ok(Some(stage))));
+            let open = engine.open(&path, preview, |stage| cb(Ok(OpenEvent::Stage(stage))));
             let result = tokio::select! {
                 r = open => r.map(|(session, _)| session),
                 () = t.cancelled() => Err(CoreError::Cancelled),
             };
-            cb(result.map(|_| None));
+            cb(result.map(OpenEvent::Done));
+        });
+        Ok(Request {
+            _guard: token.drop_guard(),
+        })
+    }
+
+    /// `cb(true)` si `path` existe (un `stat` en el runtime interno, fuera de la GUI).
+    /// Para avisar antes de sobrescribir un destino al exportar.
+    pub fn request_path_exists<F>(self: &Arc<Self>, path: PathBuf, cb: F) -> Result<Request>
+    where
+        F: FnOnce(bool) + Send + 'static,
+    {
+        let token = CancelToken::new();
+        let t = token.clone();
+        self.runtime()?.spawn(async move {
+            let exists = tokio::select! {
+                r = tokio::fs::try_exists(&path) => r.unwrap_or(false),
+                () = t.cancelled() => return,
+            };
+            cb(exists);
+        });
+        Ok(Request {
+            _guard: token.drop_guard(),
+        })
+    }
+
+    /// Como [`Engine::check_reload`], llamando a `cb` una vez: `Some(huella)` si el
+    /// archivo cambió desde que se abrió (un `stat`, fuera del hilo de la GUI).
+    pub fn request_check_reload<F>(self: &Arc<Self>, session: &Session, cb: F) -> Result<Request>
+    where
+        F: FnOnce(Result<Option<Fingerprint>>) + Send + 'static,
+    {
+        let session = session.clone();
+        let token = CancelToken::new();
+        let engine = Arc::clone(self);
+        let t = token.clone();
+        self.runtime()?.spawn(async move {
+            let r = tokio::select! {
+                r = engine.check_reload(&session) => r,
+                () = t.cancelled() => Err(CoreError::Cancelled),
+            };
+            cb(r);
         });
         Ok(Request {
             _guard: token.drop_guard(),
@@ -517,10 +573,10 @@ mod tests {
         let req = e
             .request_open(a, Some(Size::new(50, 50)), move |ev| {
                 let label = match ev {
-                    Ok(Some(OpenStage::Info(_))) => "info",
-                    Ok(Some(OpenStage::Preview(_))) => "preview",
-                    Ok(Some(OpenStage::Full(_))) => "full",
-                    Ok(None) => "fin",
+                    Ok(OpenEvent::Stage(OpenStage::Info(_))) => "info",
+                    Ok(OpenEvent::Stage(OpenStage::Preview(_))) => "preview",
+                    Ok(OpenEvent::Stage(OpenStage::Full(_))) => "full",
+                    Ok(OpenEvent::Done(_)) => "fin",
                     Err(_) => "error",
                 };
                 tx.send(label).unwrap();
@@ -543,13 +599,55 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let req = e
             .request_open(a, None, move |ev| {
-                tx.send(ev.map(|s| s.is_some())).unwrap();
+                tx.send(ev.map(|e| matches!(e, OpenEvent::Stage(_)))).unwrap();
             })
             .unwrap();
         drop(req);
         // El último evento es siempre un final: terminado o cancelado.
         let last = rx.iter().last().expect("al menos un evento final");
         assert!(matches!(last, Ok(false) | Err(CoreError::Cancelled)), "{last:?}");
+        assert!(e.shutdown_blocking(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn request_path_exists_reports() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = write(&dir, "a.png", 4, 4);
+        let e = Arc::new(engine());
+        let (tx, rx) = mpsc::channel();
+        let tx2 = tx.clone();
+        e.request_path_exists(a, move |b| tx.send(b).unwrap())
+            .unwrap()
+            .detach();
+        e.request_path_exists(dir.path().join("no.png"), move |b| tx2.send(b).unwrap())
+            .unwrap()
+            .detach();
+        let mut got = [
+            rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+            rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+        ];
+        got.sort();
+        assert_eq!(got, [false, true]);
+        assert!(e.shutdown_blocking(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn request_check_reload_reports_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = write(&dir, "a.png", 20, 20);
+        let e = Arc::new(engine());
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let (session, _) = rt.block_on(e.open(&a, None, |_| {})).unwrap();
+        std::fs::write(&a, png(30, 20)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        e.request_check_reload(&session, move |r| tx.send(r).unwrap())
+            .unwrap()
+            .detach();
+        let changed = rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+        assert!(changed.is_some());
         assert!(e.shutdown_blocking(Duration::from_secs(5)));
     }
 

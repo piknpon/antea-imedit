@@ -44,7 +44,7 @@ pub use domain::{
 };
 pub use draw::{Color, DrawCommand, StrokeStyle};
 pub use edit::{Change, EditDoc, HistoryLimits};
-pub use engine::{Config, Engine, MetricsSnapshot, OpenStage, Request, Session};
+pub use engine::{Config, Engine, MetricsSnapshot, OpenEvent, OpenStage, Request, Session};
 pub use error::{CoreError, Result};
 pub use export::{ExportDeps, ExportReport, ExportRequest, export};
 pub use pool::{BoundedPool, BufferPool, PoolLimits, PoolStats, PooledBuf};
